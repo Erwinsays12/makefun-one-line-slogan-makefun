@@ -41,6 +41,23 @@ def validate(text: str) -> str:
     return text
 
 
+def verify_output(path: str, expected: str) -> None:
+    """Read the written file back and re-check it against the gate.
+
+    Catches a partial write or an encoding surprise: the bytes on disk
+    must decode as UTF-8 and equal the validated slogan exactly.
+    """
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    actual = raw.decode("utf-8")
+    if actual != expected:
+        raise ValueError(
+            f"written entry does not match the slogan "
+            f"({len(actual)} chars on disk, expected {len(expected)})"
+        )
+    validate(actual)
+
+
 def main() -> int:
     slogan = validate(SLOGAN)
     out_dir = os.path.dirname(OUTPUT_PATH)
@@ -50,6 +67,7 @@ def main() -> int:
     # characters, and the line is the entry as judged.
     with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(slogan)
+    verify_output(OUTPUT_PATH, slogan)
     print(f"wrote {len(slogan)} characters to {OUTPUT_PATH}")
     return 0
 
